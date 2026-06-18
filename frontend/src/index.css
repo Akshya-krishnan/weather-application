@@ -1,0 +1,359 @@
+@import "tailwindcss";
+
+/* ── Reset ───────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  font-family: 'Inter', sans-serif;
+}
+
+html, body, #root { min-height: 100vh; }
+
+/* ── Scrollbar ───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+
+/* ══════════════════════════════════════════════════════════
+   BACKGROUND
+══════════════════════════════════════════════════════════ */
+.weather-bg {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  /* default sky – overridden by JS class */
+  background: linear-gradient(180deg, #0c1445 0%, #1a237e 40%, #283593 100%);
+  transition: background 1.5s ease;
+}
+
+/* Sky themes */
+.sky-clear  { background: linear-gradient(180deg, #0d47a1 0%, #1565c0 40%, #42a5f5 100%); }
+.sky-cloudy { background: linear-gradient(180deg, #1c2331 0%, #37474f 50%, #546e7a 100%); }
+.sky-rain   { background: linear-gradient(180deg, #0a0f1e 0%, #1a237e 40%, #283593 100%); }
+.sky-snow   { background: linear-gradient(180deg, #37474f 0%, #546e7a 40%, #78909c 100%); }
+.sky-storm  { background: linear-gradient(180deg, #0d0d0d 0%, #1a1a2e 50%, #16213e 100%); }
+.sky-mist   { background: linear-gradient(180deg, #263238 0%, #455a64 50%, #607d8b 100%); }
+.sky-night  { background: linear-gradient(180deg, #000000 0%, #0d0d2b 50%, #1a1a4e 100%); }
+
+/* ══════════════════════════════════════════════════════════
+   STARS (night / clear-night)
+══════════════════════════════════════════════════════════ */
+.stars-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: white;
+  animation: starTwinkle var(--dur, 3s) ease-in-out infinite var(--delay, 0s);
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: var(--min-op, 0.2); transform: scale(1); }
+  50%       { opacity: var(--max-op, 1);   transform: scale(1.4); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   CLOUDS
+══════════════════════════════════════════════════════════ */
+.clouds-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* SVG cloud wrapper */
+.cloud-svg {
+  position: absolute;
+  will-change: transform;
+  animation: driftCloud var(--speed, 60s) linear infinite var(--delay, 0s);
+}
+
+.cloud-svg svg { display: block; }
+
+@keyframes driftCloud {
+  from { transform: translateX(var(--start-x, -400px)); }
+  to   { transform: translateX(calc(100vw + 500px)); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   RAIN
+══════════════════════════════════════════════════════════ */
+.rain-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.raindrop {
+  position: absolute;
+  top: -60px;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, transparent, rgba(147,197,253,0.7));
+  animation: fall var(--fall-dur, 1s) linear infinite var(--fall-delay, 0s);
+}
+
+@keyframes fall {
+  0%   { transform: translateY(0) skewX(-12deg); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translateY(110vh) skewX(-12deg); opacity: 0; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   SNOW
+══════════════════════════════════════════════════════════ */
+.snow-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.snowflake {
+  position: absolute;
+  top: -20px;
+  color: white;
+  font-size: var(--size, 14px);
+  opacity: 0.85;
+  animation: snowFall var(--fall-dur, 6s) linear infinite var(--fall-delay, 0s);
+  user-select: none;
+}
+
+@keyframes snowFall {
+  0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.85; }
+  50%  { transform: translateY(45vh) translateX(var(--sway, 30px)) rotate(180deg); }
+  90%  { opacity: 0.7; }
+  100% { transform: translateY(105vh) translateX(0) rotate(360deg); opacity: 0; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   SUN RAYS
+══════════════════════════════════════════════════════════ */
+.sun-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sun-core {
+  position: absolute;
+  top: -80px;
+  right: 60px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff9c4 0%, #ffe082 40%, #ffb300 70%, transparent 100%);
+  box-shadow: 0 0 60px 30px rgba(255,193,7,0.4), 0 0 120px 60px rgba(255,152,0,0.2);
+  animation: sunPulse 4s ease-in-out infinite;
+}
+
+@keyframes sunPulse {
+  0%, 100% { transform: scale(1);    box-shadow: 0 0 60px 30px rgba(255,193,7,0.4), 0 0 120px 60px rgba(255,152,0,0.2); }
+  50%       { transform: scale(1.08); box-shadow: 0 0 80px 40px rgba(255,193,7,0.5), 0 0 160px 80px rgba(255,152,0,0.3); }
+}
+
+.sun-ray {
+  position: absolute;
+  top: 0px;
+  right: 60px;
+  width: 3px;
+  height: var(--ray-h, 180px);
+  background: linear-gradient(180deg, rgba(255,235,59,0.6), transparent);
+  transform-origin: 50% 0px;
+  transform: rotate(var(--ray-angle, 0deg)) translateY(-100px);
+  border-radius: 2px;
+  animation: rayRotate 8s linear infinite;
+}
+
+@keyframes rayRotate {
+  from { transform: rotate(var(--ray-angle, 0deg)) translateY(-100px); }
+  to   { transform: rotate(calc(var(--ray-angle, 0deg) + 360deg)) translateY(-100px); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   LIGHTNING
+══════════════════════════════════════════════════════════ */
+.lightning-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@keyframes lightningFlash {
+  0%   { opacity: 0; }
+  2%   { opacity: 1; }
+  4%   { opacity: 0; }
+  6%   { opacity: 0.8; }
+  8%   { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+.lightning-flash {
+  position: absolute;
+  inset: 0;
+  background: rgba(200,220,255,0.08);
+  animation: lightningFlash var(--flash-dur, 8s) ease-in-out infinite var(--flash-delay, 0s);
+}
+
+.lightning-bolt {
+  position: absolute;
+  top: 0;
+  left: var(--bolt-x, 50%);
+  opacity: 0;
+  animation: boltAppear var(--flash-dur, 8s) ease-in-out infinite var(--flash-delay, 0s);
+  filter: drop-shadow(0 0 8px #93c5fd) drop-shadow(0 0 20px #3b82f6);
+}
+
+@keyframes boltAppear {
+  0%   { opacity: 0; }
+  2%   { opacity: 1; }
+  5%   { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   MIST / FOG
+══════════════════════════════════════════════════════════ */
+.mist-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mist-band {
+  position: absolute;
+  left: -100%;
+  width: 300%;
+  height: var(--band-h, 80px);
+  top: var(--band-top, 40%);
+  background: rgba(255,255,255, var(--band-opacity, 0.06));
+  border-radius: 50%;
+  filter: blur(20px);
+  animation: mistDrift var(--mist-dur, 20s) ease-in-out infinite alternate var(--mist-delay, 0s);
+}
+
+@keyframes mistDrift {
+  from { transform: translateX(-5%); }
+  to   { transform: translateX(5%); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   FLOATING PARTICLES
+══════════════════════════════════════════════════════════ */
+.particles-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255, var(--p-opacity, 0.15));
+  width: var(--p-size, 4px);
+  height: var(--p-size, 4px);
+  animation: particleFloat var(--p-dur, 12s) ease-in-out infinite var(--p-delay, 0s);
+}
+
+@keyframes particleFloat {
+  0%   { transform: translate(0, 0) scale(1);    opacity: 0; }
+  20%  { opacity: var(--p-opacity, 0.15); }
+  80%  { opacity: var(--p-opacity, 0.15); }
+  100% { transform: translate(var(--p-dx, 40px), -120px) scale(0.4); opacity: 0; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   GLASS CARD
+══════════════════════════════════════════════════════════ */
+.glass {
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+}
+
+.glass-dark {
+  background: rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+}
+
+.glass-stat {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background 0.3s, border 0.3s, box-shadow 0.3s;
+}
+.glass-stat:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 20px rgba(99,179,237,0.2);
+}
+
+/* ══════════════════════════════════════════════════════════
+   GLOW EFFECTS
+══════════════════════════════════════════════════════════ */
+.glow-blue {
+  box-shadow:
+    0 0 30px rgba(59, 130, 246, 0.35),
+    0 0 70px rgba(59, 130, 246, 0.15),
+    inset 0 1px 0 rgba(255,255,255,0.15);
+}
+
+.glow-yellow {
+  box-shadow:
+    0 0 30px rgba(251, 191, 36, 0.35),
+    0 0 70px rgba(251, 191, 36, 0.15),
+    inset 0 1px 0 rgba(255,255,255,0.15);
+}
+
+.glow-purple {
+  box-shadow:
+    0 0 30px rgba(168, 85, 247, 0.4),
+    0 0 70px rgba(168, 85, 247, 0.2),
+    inset 0 1px 0 rgba(255,255,255,0.15);
+}
+
+/* ══════════════════════════════════════════════════════════
+   FLOAT ANIMATION
+══════════════════════════════════════════════════════════ */
+.float {
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  25%       { transform: translateY(-10px) rotate(3deg); }
+  75%       { transform: translateY(4px) rotate(-3deg); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   SHIMMER LOADER
+══════════════════════════════════════════════════════════ */
+@keyframes shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%);
+  background-size: 400px 100%;
+  animation: shimmer 2s infinite;
+}
